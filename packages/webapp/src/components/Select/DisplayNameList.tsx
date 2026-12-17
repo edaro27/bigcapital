@@ -30,6 +30,14 @@ export function DisplayNameList({
     companyName: values.companyName,
   };
   const formatOptions = resolveDisplayNameOptions(source);
+  // Imported or custom display names may not match any generated format.
+  const savedDisplayName = values.displayName;
+  if (
+    savedDisplayName &&
+    !formatOptions.some(({ label }) => label === savedDisplayName)
+  ) {
+    formatOptions.unshift({ label: savedDisplayName, format: '' });
+  }
 
   return (
     <FSelect

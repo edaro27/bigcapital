@@ -1,5 +1,8 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { faker } from '@faker-js/faker';
+import { createCustomerViaApi, readApiAuth } from './_api';
+
+const API_BASE = process.env.PLAYWRIGHT_TEST_API_URL || 'http://localhost:3000';
 
 /**
  * Generates a unique contact name pair (first + last) alongside the display
@@ -224,6 +227,30 @@ test.describe('customers', () => {
     await expect(editedRow).toContainText(newCompanyName, {
       timeout: 15_000,
     });
+  });
+
+  test('preserves a saved display name without personal or company names', async ({
+    page,
+  }) => {
+    const displayName = `Imported Customer ${faker.string.alphanumeric(8)}`;
+    const customer = await createCustomerViaApi(API_BASE, readApiAuth(), {
+      displayName,
+    });
+
+    await page.goto(`/customers/${customer.id}/edit`);
+    await waitForCustomerForm(page, 'Edit Customer');
+
+    const displayNameSelect = page.getByTestId('customer-display-name-select');
+    await expect(displayNameSelect).toHaveText(displayName);
+
+    await page.getByTestId('customer-company-name-input').fill(companyName());
+    await expect(displayNameSelect).toHaveText(displayName);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await waitForCustomersList(page);
+
+    await page.goto(`/customers/${customer.id}/edit`);
+    await waitForCustomerForm(page, 'Edit Customer');
+    await expect(displayNameSelect).toHaveText(displayName);
   });
 
   test('should delete a customer successfully.', async ({ page }) => {
