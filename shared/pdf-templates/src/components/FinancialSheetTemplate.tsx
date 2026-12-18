@@ -83,7 +83,7 @@ export function FinancialSheetTemplate({
                     borderBottom="1px solid transparent"
                     className={`cell--${cell.key}`}
                   >
-                    <span dangerouslySetInnerHTML={{ __html: cell.value }} />
+                    <span>{cell.value}</span>
                   </x.td>
                 ))}
               </x.tr>

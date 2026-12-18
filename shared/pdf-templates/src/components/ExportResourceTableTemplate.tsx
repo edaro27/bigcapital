@@ -101,7 +101,7 @@ export function ExportResourceTableTemplate({
                     borderBottom="1px solid #CCC"
                     className={`cell--${cell.key}`}
                   >
-                    <span dangerouslySetInnerHTML={{ __html: cell.value }} />
+                    <span>{cell.value}</span>
                   </x.td>
                 ))}
               </x.tr>
@@ -110,7 +110,11 @@ export function ExportResourceTableTemplate({
         </x.table>
 
         {customCSS && (
-          <x.style dangerouslySetInnerHTML={{ __html: customCSS }} />
+          <x.style
+            dangerouslySetInnerHTML={{
+              __html: customCSS.replace(/<\/style/gi, ''),
+            }}
+          />
         )}
       </Box>
     </Box>

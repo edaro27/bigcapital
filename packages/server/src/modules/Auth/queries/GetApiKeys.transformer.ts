@@ -6,7 +6,7 @@ export class GetApiKeysTransformer extends Transformer {
   };
 
   public excludeAttributes = (): string[] => {
-    return ['tenantId'];
+    return ['tenantId', 'key'];
   };
 
   public token(apiKey) {

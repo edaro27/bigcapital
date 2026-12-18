@@ -1,5 +1,9 @@
 import * as bcrypt from 'bcryptjs';
+import * as crypto from 'crypto';
 import { AuthApiKeyPrefix } from './Auth.constants';
+
+export const hashApiKey = (apiKey: string): string =>
+  crypto.createHash('sha256').update(apiKey).digest('hex');
 
 export const hashPassword = (password: string): Promise<string> =>
   new Promise((resolve) => {

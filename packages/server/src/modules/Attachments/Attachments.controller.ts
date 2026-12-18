@@ -1,4 +1,4 @@
-import mime from 'mime-types';
+import * as mime from 'mime-types';
 import { Response, NextFunction, Request } from 'express';
 import {
   ApiBody,
@@ -104,10 +104,16 @@ export class AttachmentsController {
     const byte = await data.Body.transformToByteArray();
     const contentType = data.ContentType || 'application/octet-stream';
     const extension = mime.extension(contentType) || 'bin';
+    const safeName =
+      documentId.replace(/[^a-zA-Z0-9._-]/g, '_') || 'attachment';
     const buffer = Buffer.from(byte);
 
-    res.set('Content-Disposition', `filename="${documentId}.${extension}"`);
+    res.set(
+      'Content-Disposition',
+      `attachment; filename="${safeName}.${extension}"`,
+    );
     res.set('Content-Type', contentType);
+    res.set('X-Content-Type-Options', 'nosniff');
     res.send(buffer);
   }
 

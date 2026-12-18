@@ -56,4 +56,32 @@ describe('AttachmentsController authorization', () => {
       ).toBe(true);
     }
   });
+
+  it('serves downloaded attachments with attachment disposition, sanitized filename, and nosniff', async () => {
+    const controller = new AttachmentsController(
+      {
+        get: jest.fn().mockResolvedValue({
+          ContentType: 'application/pdf',
+          Body: { transformToByteArray: async () => new Uint8Array([1, 2, 3]) },
+        }),
+      } as any,
+      {} as any,
+      {} as any,
+    );
+    const set = jest.fn();
+    const send = jest.fn();
+
+    await controller.getAttachment(
+      { set, send } as any,
+      'doc-1"\r\nX-Injected: 1',
+    );
+
+    expect(set).toHaveBeenCalledWith(
+      'Content-Disposition',
+      'attachment; filename="doc-1___X-Injected__1.pdf"',
+    );
+    expect(set).toHaveBeenCalledWith('Content-Type', 'application/pdf');
+    expect(set).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
+    expect(send).toHaveBeenCalledWith(Buffer.from([1, 2, 3]));
+  });
 });

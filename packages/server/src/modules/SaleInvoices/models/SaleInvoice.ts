@@ -444,7 +444,7 @@ export class SaleInvoice extends TenantBaseModel {
        */
       maxInvoiceNo(query, prefix, number) {
         query
-          .select(raw(`REPLACE(INVOICE_NO, "${prefix}", "") AS INV_NUMBER`))
+          .select(raw('REPLACE(INVOICE_NO, ?, "") AS INV_NUMBER', [prefix]))
           .havingRaw('CHAR_LENGTH(INV_NUMBER) = ??', [number.length])
           .orderBy('invNumber', 'DESC')
           .limit(1)

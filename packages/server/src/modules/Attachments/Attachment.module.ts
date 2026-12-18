@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { BadRequestException, Module } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import * as multerS3 from 'multer-s3';
 import { ClsService } from 'nestjs-cls';
@@ -85,12 +85,32 @@ const models = [
             cb(null, `${organizationId}/${randomUUID()}`);
           },
           acl: function (req, file, cb) {
-            // Conditionally set file to public or private based on isPublic flag
-            const aclValue = true ? 'public-read' : 'private';
-            // Set ACL based on the isPublic flag
-            cb(null, aclValue);
+            cb(null, 'private');
           },
         }),
+        limits: { fileSize: 10 * 1024 * 1024 },
+        fileFilter: (req, file, cb) => {
+          const allowedMimes = new Set([
+            'application/pdf',
+            'image/png',
+            'image/jpeg',
+            'image/webp',
+            'image/gif',
+            'text/plain',
+            'text/csv',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          ]);
+          if (!allowedMimes.has(file.mimetype)) {
+            return cb(
+              new BadRequestException('Unsupported attachment file type.'),
+              false,
+            );
+          }
+          cb(null, true);
+        },
       }),
     },
   ],

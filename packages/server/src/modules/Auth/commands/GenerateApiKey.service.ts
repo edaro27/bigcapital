@@ -3,6 +3,7 @@ import * as crypto from 'crypto';
 import { ApiKeyModel } from '../models/ApiKey.model';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { AuthApiKeyPrefix } from '../Auth.constants';
+import { hashApiKey } from '../Auth.utils';
 
 @Injectable()
 export class GenerateApiKey {
@@ -22,19 +23,18 @@ export class GenerateApiKey {
     const tenant = await this.tenancyContext.getTenant();
     const user = await this.tenancyContext.getSystemUser();
 
-    // Generate a secure random API key
-    const key = `${AuthApiKeyPrefix}${crypto.randomBytes(48).toString('hex')}`;
-    // Save the API key to the database
+    // Generate a secure random API key and store only its SHA-256 hash.
+    const rawKey = `${AuthApiKeyPrefix}${crypto.randomBytes(48).toString('hex')}`;
     const apiKeyRecord = await this.apiKeyModel.query().insert({
-      key,
+      key: hashApiKey(rawKey),
       name,
       tenantId: tenant.id,
       userId: user.id,
       createdAt: new Date(),
       revokedAt: null,
     });
-    // Return the created API key (not the full record for security)
-    return { key: apiKeyRecord.key, id: apiKeyRecord.id };
+    // Return the plaintext key once on creation; it is not retrievable later.
+    return { key: rawKey, id: apiKeyRecord.id };
   }
 
   /**

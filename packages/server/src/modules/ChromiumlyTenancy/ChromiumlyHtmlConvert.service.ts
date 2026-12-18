@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
 import { PageProperties, PdfFormat } from '@/libs/chromiumly/_types';
 import { UrlConverter } from '@/libs/chromiumly/UrlConvert';
@@ -25,7 +26,7 @@ export class ChromiumlyHtmlConvert {
   async writeTempHtmlFile(
     content: string,
   ): Promise<[string, () => Promise<void>]> {
-    const filename = `document-print-${Date.now()}.html`;
+    const filename = `document-print-${randomUUID()}.html`;
     const filePath = getPdfFilePath(filename);
 
     await fs.writeFile(filePath, content);
@@ -34,7 +35,7 @@ export class ChromiumlyHtmlConvert {
       .insert({ key: filename, mimeType: 'text/html' });
 
     const cleanup = async () => {
-      await fs.unlink(filePath);
+      await fs.unlink(filePath).catch(() => undefined);
       await this.documentModel().query().where('key', filename).delete();
     };
     return [filename, cleanup];
@@ -55,16 +56,17 @@ export class ChromiumlyHtmlConvert {
     const [filename, cleanupTempFile] = await this.writeTempHtmlFile(html);
     const fileDir = getPdfFilesStorageDir(filename);
 
-    const url = Chromiumly.getDocumentUrl(fileDir);
-    const urlConverter = new UrlConverter();
+    try {
+      const url = Chromiumly.getDocumentUrl(fileDir);
+      const urlConverter = new UrlConverter();
 
-    const buffer = await urlConverter.convert({
-      url,
-      properties,
-      pdfFormat,
-    });
-    await cleanupTempFile();
-
-    return buffer;
+      return await urlConverter.convert({
+        url,
+        properties,
+        pdfFormat,
+      });
+    } finally {
+      await cleanupTempFile();
+    }
   }
 }
