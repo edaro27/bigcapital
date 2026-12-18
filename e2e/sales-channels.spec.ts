@@ -22,7 +22,9 @@ async function selectSalesChannel(page: Page, channelName: string) {
   const option = page.getByRole("menuitem", { name: channelName }).first();
   await expect(option).toBeVisible({ timeout: 10_000 });
   await option.click();
-  await expect(trigger).toContainText(channelName, { timeout: 10_000 });
+  await expect(page.getByRole("button", { name: channelName })).toBeVisible({
+    timeout: 10_000,
+  });
 }
 
 test.describe("sales channels & reporting", () => {
@@ -34,7 +36,7 @@ test.describe("sales channels & reporting", () => {
 
     await page.goto("/sales-channels");
     await expect(
-      page.getByRole("heading", { name: "Sales Channels" }),
+      page.getByRole("heading", { name: "Sales Channels", level: 2 }),
     ).toBeVisible({ timeout: 30_000 });
 
     await page.getByPlaceholder("New sales channel").fill(channelName);
@@ -48,12 +50,12 @@ test.describe("sales channels & reporting", () => {
 
     const nameInput = row.locator("input");
     await nameInput.fill(renamedChannel);
-    await row.getByRole("button", { name: "Save" }).click();
 
     const renamedRow = page
       .locator("tbody tr")
       .filter({ has: page.locator(`input[value="${renamedChannel}"]`) });
     await expect(renamedRow).toBeVisible({ timeout: 15_000 });
+    await renamedRow.getByRole("button", { name: "Save" }).click();
 
     await renamedRow.getByRole("button", { name: "Archive" }).click();
     await expect(renamedRow).toContainText("Archived", { timeout: 15_000 });
@@ -80,7 +82,7 @@ test.describe("sales channels & reporting", () => {
 
     await page.goto("/sales-channels");
     await expect(
-      page.getByRole("heading", { name: "Sales Channels" }),
+      page.getByRole("heading", { name: "Sales Channels", level: 2 }),
     ).toBeVisible({ timeout: 30_000 });
     await page.getByPlaceholder("New sales channel").fill(channelName);
     await page.getByRole("button", { name: "Add channel" }).click();
@@ -117,7 +119,7 @@ test.describe("sales channels & reporting", () => {
 
     await page.goto("/financial-reports/sales-by-channel");
     await expect(
-      page.getByRole("heading", { name: "Sales by Channel" }),
+      page.getByRole("heading", { name: "Sales by Channel", level: 2 }),
     ).toBeVisible({ timeout: 30_000 });
 
     const channelSelect = page.locator("select").first();
@@ -135,27 +137,26 @@ test.describe("sales channels & reporting", () => {
     const csvResponsePromise = page.waitForResponse(
       (res) =>
         new URL(res.url()).pathname === "/api/reports/sales-by-channel" &&
-        res.request().headers()["accept"]?.includes("text/csv") === true,
+        res.request().headers()["accept"]?.includes("application/csv") === true,
       { timeout: 15_000 },
     );
     await page.getByRole("button", { name: "Export CSV" }).click();
     const csvResponse = await csvResponsePromise;
     expect(csvResponse.ok()).toBe(true);
+    expect(csvResponse.headers()["content-type"]).toContain("text/csv");
 
     const xlsxResponsePromise = page.waitForResponse(
       (res) =>
         new URL(res.url()).pathname === "/api/reports/sales-by-channel" &&
-        res
-          .request()
-          .headers()
-          [
-            "accept"
-          ]?.includes("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") ===
+        res.request().headers()["accept"]?.includes("application/xlsx") ===
           true,
       { timeout: 15_000 },
     );
     await page.getByRole("button", { name: "Export Excel" }).click();
     const xlsxResponse = await xlsxResponsePromise;
     expect(xlsxResponse.ok()).toBe(true);
+    expect(xlsxResponse.headers()["content-type"]).toContain(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
   });
 });
