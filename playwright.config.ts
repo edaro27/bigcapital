@@ -11,6 +11,12 @@ const config: PlaywrightTestConfig = {
   workers: 1,
   // Test directory
   testDir: path.join(__dirname, "e2e"),
+  // Skip specs for modules excluded from the lightweight self-hosted build
+  // unless RUN_UPSTREAM_E2E=true is explicitly set.
+  testIgnore:
+    process.env.RUN_UPSTREAM_E2E === "true"
+      ? []
+      : ["**/branches.spec.ts", "**/warehouses.spec.ts"],
   // Runs once before the suite: registers + onboards a user via API and
   // persists the authenticated session to `e2e/.auth/user.json`.
   globalSetup: path.join(__dirname, "e2e/global-setup.ts"),

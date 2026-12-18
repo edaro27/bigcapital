@@ -21,5 +21,8 @@ backups/
 # Playwright shared auth state (regenerated per run by globalSetup)
 e2e/.auth/
 
+# Stray local debug scripts and SQLite files.
+*.sqlite
+repro-*.mjs
 
 .pnpm-store

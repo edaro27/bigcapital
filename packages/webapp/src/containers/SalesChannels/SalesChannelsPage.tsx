@@ -10,6 +10,7 @@ import {
 } from '@blueprintjs/core';
 import React from 'react';
 import styled from 'styled-components';
+import { computeSalesChannelReorderUpdates } from './sortOrder';
 import type { SalesChannel } from '@bigcapital/sdk-ts';
 import {
   AppToaster,
@@ -96,22 +97,19 @@ export function SalesChannelsPage() {
   };
 
   const handleMove = async (index: number, direction: -1 | 1) => {
-    const targetIndex = index + direction;
-    const current = salesChannels[index];
-    const target = salesChannels[targetIndex];
-    if (!current || !target) return;
+    const updates = computeSalesChannelReorderUpdates(
+      salesChannels,
+      index,
+      direction,
+    );
+    if (!updates.length) return;
 
     try {
-      await Promise.all([
-        editChannel({
-          id: current.id,
-          body: { sortOrder: target.sortOrder },
-        }),
-        editChannel({
-          id: target.id,
-          body: { sortOrder: current.sortOrder },
-        }),
-      ]);
+      await Promise.all(
+        updates.map(({ id, sortOrder }) =>
+          editChannel({ id, body: { sortOrder } }),
+        ),
+      );
     } catch {
       notifyError();
     }

@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as moment from 'moment';
+import { raw } from 'objection';
 import { AcceptType } from '@/constants/accept-type';
+import { DiscountType } from '@/common/types/Discount';
 import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -13,7 +15,23 @@ import {
 } from './dtos/SalesByChannelReport.dto';
 import { SalesChannelsService } from './SalesChannels.service';
 
+interface GroupedSalesChannelRow {
+  salesChannelId: number | null;
+  invoiceCount: number | string;
+  subtotalSum: number | string;
+  discountsSum: number | string;
+  taxSum: number | string;
+  totalSum: number | string;
+  paidSum: number | string;
+  dueSum: number | string;
+}
+
 const toAmount = (value: unknown) => Number(value ?? 0);
+const normalizeAmount = (value: number) => Number(value.toFixed(8));
+
+const DISCOUNT_SQL = `CASE WHEN discount_type = '${DiscountType.Amount}' THEN COALESCE(discount, 0) ELSE COALESCE(balance, 0) * (COALESCE(discount, 0) / 100) END`;
+const TOTAL_SQL = `(COALESCE(balance, 0) + CASE WHEN COALESCE(is_inclusive_tax, 0) = 0 THEN COALESCE(tax_amount_withheld, 0) ELSE 0 END - (${DISCOUNT_SQL}) + COALESCE(adjustment, 0))`;
+const DUE_SQL = `GREATEST((${TOTAL_SQL}) - (COALESCE(payment_amount, 0) + COALESCE(writtenoff_amount, 0) + COALESCE(credited_amount, 0)), 0)`;
 
 @Injectable()
 export class SalesByChannelReportService {
@@ -34,11 +52,22 @@ export class SalesByChannelReportService {
       salesChannelId: query.salesChannelId ?? null,
     };
 
-    const [channels, invoices, tenantMetadata] = await Promise.all([
+    const [channels, groupedRows, tenantMetadata] = await Promise.all([
       this.salesChannels.list(true),
       this.saleInvoiceModel()
         .query()
-        .withGraphFetched('salesChannel')
+        .select('sales_channel_id')
+        .select(raw('COUNT(*) AS INVOICE_COUNT'))
+        .select(raw('COALESCE(SUM(COALESCE(balance, 0)), 0) AS SUBTOTAL_SUM'))
+        .select(raw(`COALESCE(SUM(${DISCOUNT_SQL}), 0) AS DISCOUNTS_SUM`))
+        .select(
+          raw('COALESCE(SUM(COALESCE(tax_amount_withheld, 0)), 0) AS TAX_SUM'),
+        )
+        .select(raw(`COALESCE(SUM(${TOTAL_SQL}), 0) AS TOTAL_SUM`))
+        .select(
+          raw('COALESCE(SUM(COALESCE(payment_amount, 0)), 0) AS PAID_SUM'),
+        )
+        .select(raw(`COALESCE(SUM(${DUE_SQL}), 0) AS DUE_SUM`))
         .modify(
           'filterDateRange',
           normalizedQuery.fromDate,
@@ -47,9 +76,10 @@ export class SalesByChannelReportService {
         .onBuild((builder) => {
           if (!normalizedQuery.includeDrafts) builder.modify('published');
           if (normalizedQuery.salesChannelId) {
-            builder.where('salesChannelId', normalizedQuery.salesChannelId);
+            builder.where('sales_channel_id', normalizedQuery.salesChannelId);
           }
-        }),
+        })
+        .groupBy('sales_channel_id'),
       this.tenancyContext.getTenantMetadata(),
     ]);
 
@@ -67,24 +97,28 @@ export class SalesByChannelReportService {
       );
     });
 
-    invoices.forEach((invoice) => {
-      const key = invoice.salesChannelId
-        ? String(invoice.salesChannelId)
-        : 'unspecified';
-      const name = invoice.salesChannel?.name ?? 'Unspecified';
-      const row =
-        rows.get(key) ??
-        this.emptyRow(invoice.salesChannelId ?? null, name, false);
+    (groupedRows as unknown as GroupedSalesChannelRow[]).forEach(
+      (groupedRow) => {
+        const channelId = groupedRow.salesChannelId ?? null;
+        const key = channelId !== null ? String(channelId) : 'unspecified';
+        const row =
+          rows.get(key) ??
+          this.emptyRow(
+            channelId,
+            channelId === null ? 'Unspecified' : `Sales channel #${channelId}`,
+            false,
+          );
 
-      row.invoiceCount += 1;
-      row.subtotal += toAmount(invoice.subtotal);
-      row.discounts += toAmount(invoice.discountAmount);
-      row.tax += toAmount(invoice.taxAmountWithheld);
-      row.total += toAmount(invoice.total);
-      row.paid += toAmount(invoice.paymentAmount);
-      row.due += toAmount(invoice.dueAmount);
-      rows.set(key, row);
-    });
+        row.invoiceCount = toAmount(groupedRow.invoiceCount);
+        row.subtotal = normalizeAmount(toAmount(groupedRow.subtotalSum));
+        row.discounts = normalizeAmount(toAmount(groupedRow.discountsSum));
+        row.tax = normalizeAmount(toAmount(groupedRow.taxSum));
+        row.total = normalizeAmount(toAmount(groupedRow.totalSum));
+        row.paid = normalizeAmount(toAmount(groupedRow.paidSum));
+        row.due = normalizeAmount(toAmount(groupedRow.dueSum));
+        rows.set(key, row);
+      },
+    );
 
     const data = [...rows.values()].sort((a, b) => {
       if (a.salesChannelId === null) return 1;
@@ -94,12 +128,14 @@ export class SalesByChannelReportService {
     const total = data.reduce(
       (aggregate, row) => {
         aggregate.invoiceCount += row.invoiceCount;
-        aggregate.subtotal += row.subtotal;
-        aggregate.discounts += row.discounts;
-        aggregate.tax += row.tax;
-        aggregate.total += row.total;
-        aggregate.paid += row.paid;
-        aggregate.due += row.due;
+        aggregate.subtotal = normalizeAmount(aggregate.subtotal + row.subtotal);
+        aggregate.discounts = normalizeAmount(
+          aggregate.discounts + row.discounts,
+        );
+        aggregate.tax = normalizeAmount(aggregate.tax + row.tax);
+        aggregate.total = normalizeAmount(aggregate.total + row.total);
+        aggregate.paid = normalizeAmount(aggregate.paid + row.paid);
+        aggregate.due = normalizeAmount(aggregate.due + row.due);
         return aggregate;
       },
       this.emptyRow(null, 'Total', false),
