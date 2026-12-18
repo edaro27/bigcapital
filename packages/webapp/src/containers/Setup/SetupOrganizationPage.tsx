@@ -3,7 +3,7 @@ import { Formik, FormikHelpers } from 'formik';
 import { getSetupOrganizationValidation } from './SetupOrganization.schema';
 import { SetupOrganizationForm } from './SetupOrganizationForm';
 import type { SetupOrganizationFormValues } from './SetupOrganization.schema';
-import { useOrganizationSetup, useSettingsOrganization } from '@/hooks/query';
+import { useCurrentOrganization, useOrganizationSetup } from '@/hooks/query';
 import { setCookie, transfromToSnakeCase } from '@/utils';
 
 // Initial values.
@@ -36,9 +36,9 @@ interface OrganizationSettings {
  */
 export function SetupOrganizationPage({ wizard }: SetupOrganizationPageProps) {
   const { mutateAsync: organizationSetupMutate } = useOrganizationSetup();
-  const { data: organizationSettings } = useSettingsOrganization();
+  const { data: organization } = useCurrentOrganization();
 
-  const settings = organizationSettings as OrganizationSettings | undefined;
+  const settings = organization?.metadata as OrganizationSettings | undefined;
 
   // Validation schema.
   const validationSchema = getSetupOrganizationValidation();
