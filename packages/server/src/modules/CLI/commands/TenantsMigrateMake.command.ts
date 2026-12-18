@@ -23,7 +23,7 @@ export class TenantsMigrateMakeCommand extends BaseCommand {
     }
 
     try {
-      const tenantKnex = this.initTenantKnex();
+      const tenantKnex = this.initTenantKnex('', { forMake: true });
       const migrationName = await tenantKnex.migrate.make(name);
       this.success(`Created Migration: ${migrationName}`);
     } catch (error) {

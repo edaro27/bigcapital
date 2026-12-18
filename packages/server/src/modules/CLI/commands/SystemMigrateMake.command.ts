@@ -23,7 +23,7 @@ export class SystemMigrateMakeCommand extends BaseCommand {
     }
 
     try {
-      const sysKnex = this.initSystemKnex();
+      const sysKnex = this.initSystemKnex({ forMake: true });
       const migrationName = await sysKnex.migrate.make(name);
       this.success(`Created Migration: ${migrationName}`);
     } catch (error) {

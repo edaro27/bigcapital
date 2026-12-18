@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Knex from 'knex';
 import { knexSnakeCaseMappers } from 'objection';
+import { NormalizedFsMigrationSource } from './NormalizedFsMigrationSource';
 
 @Injectable()
 export abstract class BaseCommand extends CommandRunner {
@@ -10,7 +11,9 @@ export abstract class BaseCommand extends CommandRunner {
     super();
   }
 
-  protected initSystemKnex(): any {
+  protected initSystemKnex(options?: { forMake?: boolean }): any {
+    const migrationDir = this.configService.get('systemDatabase.migrationDir');
+
     return Knex({
       client: this.configService.get('systemDatabase.client'),
       connection: {
@@ -21,10 +24,9 @@ export abstract class BaseCommand extends CommandRunner {
         database: this.configService.get('systemDatabase.databaseName'),
         charset: 'utf8',
       },
-      migrations: {
-        directory: this.configService.get('systemDatabase.migrationDir'),
-        loadExtensions: ['.js'],
-      },
+      migrations: options?.forMake
+        ? { directory: migrationDir }
+        : { migrationSource: new NormalizedFsMigrationSource(migrationDir) },
       seeds: {
         directory: this.configService.get('systemDatabase.seedsDir'),
       },
@@ -33,7 +35,14 @@ export abstract class BaseCommand extends CommandRunner {
     });
   }
 
-  protected initTenantKnex(organizationId: string = ''): any {
+  protected initTenantKnex(
+    organizationId: string = '',
+    options?: { forMake?: boolean },
+  ): any {
+    const migrationsDir =
+      this.configService.get('tenantDatabase.migrationsDir') ||
+      './src/database/migrations';
+
     return Knex({
       client: this.configService.get('tenantDatabase.client'),
       connection: {
@@ -44,12 +53,9 @@ export abstract class BaseCommand extends CommandRunner {
         database: `${this.configService.get('tenantDatabase.dbNamePrefix')}${organizationId}`,
         charset: 'utf8',
       },
-      migrations: {
-        directory:
-          this.configService.get('tenantDatabase.migrationsDir') ||
-          './src/database/migrations',
-        loadExtensions: ['.js'],
-      },
+      migrations: options?.forMake
+        ? { directory: migrationsDir }
+        : { migrationSource: new NormalizedFsMigrationSource(migrationsDir) },
       seeds: {
         directory:
           this.configService.get('tenantDatabase.seedsDir') ||
