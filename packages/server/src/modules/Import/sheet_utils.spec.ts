@@ -23,4 +23,26 @@ describe('sheet_utils', () => {
     expect(columns).toEqual(['Name', 'Rate']);
     expect(rows).toEqual([{ Name: 'Example', Rate: 1.2345 }]);
   });
+
+  it('preserves CSV YYYY-MM-DD date strings without Date coercion', async () => {
+    const csv = Buffer.from('Date,Amount\n2026-12-18,-106.59\n');
+
+    const [rows, columns] = await parseSheetData(csv);
+
+    expect(columns).toEqual(['Date', 'Amount']);
+    expect(rows).toEqual([{ Date: '2026-12-18', Amount: -106.59 }]);
+  });
+
+  it('normalizes XLSX Date cells to YYYY-MM-DD strings', async () => {
+    const workbook = new Workbook();
+    const worksheet = workbook.addWorksheet('Import');
+    worksheet.addRow(['Date', 'Amount']);
+    worksheet.addRow([new Date('2026-12-18T00:00:00.000Z'), -106.59]);
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+
+    const [rows, columns] = await parseSheetData(buffer);
+
+    expect(columns).toEqual(['Date', 'Amount']);
+    expect(rows).toEqual([{ Date: '2026-12-18', Amount: -106.59 }]);
+  });
 });

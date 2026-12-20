@@ -10,7 +10,11 @@ const isXlsxBuffer = (buffer: Buffer) =>
 
 const normalizeCellValue = (value: CellValue): unknown => {
   if (value === null || value === undefined) return '';
-  if (value instanceof Date) return value;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime())
+      ? ''
+      : value.toISOString().slice(0, 10);
+  }
   if (typeof value !== 'object') return value;
   if ('result' in value) return normalizeCellValue(value.result as CellValue);
   if ('text' in value) return value.text;
@@ -32,7 +36,7 @@ export async function parseFirstSheet(buffer: Buffer): Promise<Worksheet> {
     if (!worksheet) throw new Error('The workbook does not contain a sheet');
     return worksheet;
   }
-  return workbook.csv.read(Readable.from(buffer));
+  return workbook.csv.read(Readable.from(buffer), { dateFormats: [] });
 }
 
 /** Extracts non-empty labels from the first row. */

@@ -39,28 +39,30 @@ export class ImportModel extends BaseModel {
     return Boolean(this.mapping);
   }
 
-  public get columnsParsed() {
-    try {
-      return JSON.parse(this.columns);
-    } catch {
-      return [];
+  private parseJsonField<T>(value: unknown, fallback: T): T {
+    if (value === null || value === undefined || value === '') {
+      return fallback;
     }
+    if (typeof value !== 'string') {
+      return value as T;
+    }
+    try {
+      return JSON.parse(value) as T;
+    } catch {
+      return fallback;
+    }
+  }
+
+  public get columnsParsed() {
+    return this.parseJsonField<string[]>(this.columns, []);
   }
 
   public get paramsParsed() {
-    try {
-      return JSON.parse(this.params);
-    } catch {
-      return [];
-    }
+    return this.parseJsonField<Record<string, any>>(this.params, {});
   }
 
   public get mappingParsed() {
-    try {
-      return JSON.parse(this.mapping);
-    } catch {
-      return [];
-    }
+    return this.parseJsonField<any[]>(this.mapping, []);
   }
 
   /**
