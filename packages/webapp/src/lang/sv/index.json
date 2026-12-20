@@ -2279,5 +2279,7 @@
   "preferences.estimates.success_message": "Inställningarna har sparats på ett framgångsrikt sätt.",
   "preferences.credit_notes.success_message": "Inställningarna har sparats på ett framgångsrikt sätt.",
   "preferences.receipts.success_message": "Inställningarna har sparats på ett framgångsrikt sätt.",
-  "preferences.invoices.success_message": "Inställningarna har sparats på ett framgångsrikt sätt."
+  "preferences.invoices.success_message": "Inställningarna har sparats på ett framgångsrikt sätt.",
+  "bills.selected_count": "{count} valda",
+  "bills.selected_total": "Valt totalt"
 }

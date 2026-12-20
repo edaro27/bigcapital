@@ -1,5 +1,45 @@
 .dashboard__insider--bills {
+  .bills-selection-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+
+    &__label {
+      opacity: 0.78;
+    }
+
+    &__amount {
+      font-weight: 600;
+      font-size: 14px;
+    }
+  }
+
   .bigcapital-datatable {
+    .tfooter {
+      .bills-footer-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        line-height: 1.3;
+
+        &--amount {
+          align-items: flex-end;
+        }
+      }
+
+      .bills-footer-selected-label,
+      .bills-footer-selected-value {
+        font-size: 12px;
+        font-weight: 600;
+        color: #1652c8;
+
+        body.bp4-dark & {
+          color: #6ea8fe;
+        }
+      }
+    }
+
     .tbody {
       .td.amount {
         .cell-inner {

@@ -2,6 +2,7 @@ import { Intent, Menu, MenuItem, MenuDivider, Tag } from '@blueprintjs/core';
 import clsx from 'classnames';
 import React from 'react';
 import intl from 'react-intl-universal';
+import { summarizeBillsAmounts } from './billsAmountSummary';
 import type { DataTableColumn } from '@/components/Datatable/types';
 import type { BillsListResponse } from '@bigcapital/sdk-ts';
 import {
@@ -12,12 +13,14 @@ import {
   Choose,
   Can,
 } from '@/components';
+import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
 import { CLASSES } from '@/constants';
 import {
   BillAction,
   PaymentMadeAction,
   AbilitySubject,
 } from '@/constants/abilityOption';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { formattedAmount, safeCallback } from '@/utils';
 
 export type BillTableRow = NonNullable<BillsListResponse['data']>[number];
@@ -147,6 +150,8 @@ export function StatusAccessor(bill: BillTableRow) {
 }
 
 export function useBillsTableColumns(): DataTableColumn<BillTableRow>[] {
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
+
   return React.useMemo(
     () =>
       [
@@ -157,6 +162,20 @@ export function useBillsTableColumns(): DataTableColumn<BillTableRow>[] {
           width: 110,
           className: 'bill_date',
           clickable: true,
+          Footer: ({ selectedFlatRows }) => (
+            <div className="bills-footer-cell">
+              <span className="bills-footer-total-label">
+                <T id={'total'} />
+              </span>
+              {selectedFlatRows.length > 0 && (
+                <span className="bills-footer-selected-label">
+                  {intl.get('bills.selected_count', {
+                    count: selectedFlatRows.length,
+                  })}
+                </span>
+              )}
+            </div>
+          ),
         },
         {
           id: 'vendor',
@@ -184,6 +203,42 @@ export function useBillsTableColumns(): DataTableColumn<BillTableRow>[] {
           clickable: true,
           money: true,
           className: clsx(CLASSES.FONT_BOLD),
+          Footer: ({ rows, selectedFlatRows }) => {
+            const totalSummary = summarizeBillsAmounts(
+              rows.map((row) => row.original),
+              baseCurrency ?? '',
+            );
+            const selectedSummary =
+              selectedFlatRows.length > 0
+                ? summarizeBillsAmounts(
+                    selectedFlatRows.map((row) => row.original),
+                    baseCurrency ?? '',
+                  )
+                : null;
+
+            return (
+              <div className="bills-footer-cell bills-footer-cell--amount">
+                <span className="bills-footer-total-value">
+                  <MoneyDisplay>
+                    {formattedAmount(
+                      totalSummary.amount,
+                      totalSummary.currencyCode,
+                    )}
+                  </MoneyDisplay>
+                </span>
+                {selectedSummary && (
+                  <span className="bills-footer-selected-value">
+                    <MoneyDisplay>
+                      {formattedAmount(
+                        selectedSummary.amount,
+                        selectedSummary.currencyCode,
+                      )}
+                    </MoneyDisplay>
+                  </span>
+                )}
+              </div>
+            );
+          },
         },
         {
           id: 'status',
@@ -211,6 +266,6 @@ export function useBillsTableColumns(): DataTableColumn<BillTableRow>[] {
           clickable: true,
         },
       ] as DataTableColumn<BillTableRow>[],
-    [],
+    [baseCurrency],
   );
 }

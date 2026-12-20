@@ -5,10 +5,13 @@ import {
   NavbarGroup,
   Intent,
   Alignment,
+  Tag,
 } from '@blueprintjs/core';
 import { isEmpty } from 'lodash';
-import React from 'react';
+import React, { useMemo } from 'react';
+import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
+import { summarizeBillsAmounts } from './billsAmountSummary';
 import { useBillsListContext } from './BillsListProvider';
 import { useBulkDeleteBillsDialog } from './hooks/use-bulk-delete-bills-dialog';
 import { withBills } from './withBills';
@@ -25,15 +28,18 @@ import {
   AdvancedFilterPopover,
   DashboardActionsBar,
 } from '@/components';
+import { MoneyDisplay } from '@/components/Money/MoneyDisplay';
 import { BillAction, AbilitySubject } from '@/constants/abilityOption';
 import { DialogsName } from '@/constants/dialogs';
 import { withDialogActions } from '@/containers/Dialog/withDialogActions';
+import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { useRefreshBills } from '@/hooks/query/bills';
 import { useDownloadExportPdf } from '@/hooks/query/FinancialReports/use-export-pdf';
-import { compose } from '@/utils';
+import { compose, formattedAmount } from '@/utils';
 
 interface WithBillsActionsProps {
   setBillsTableState: (state: Record<string, any>) => void;
+  resetBillsSelectedRows: () => void;
 }
 
 interface BillActionsBarProps
@@ -45,6 +51,7 @@ interface BillActionsBarProps
 
 function BillActionsBar({
   setBillsTableState,
+  resetBillsSelectedRows,
   billsConditionsRoles,
   billsSelectedRows,
   openDialog,
@@ -52,9 +59,18 @@ function BillActionsBar({
   const history = useHistory();
   const { refresh } = useRefreshBills();
 
-  const { billsViews, fields } = useBillsListContext();
+  const { bills, billsViews, fields } = useBillsListContext();
+  const baseCurrency = useCurrentOrganizationBaseCurrency();
 
   const { downloadAsync: downloadExportPdf } = useDownloadExportPdf();
+
+  const selectedSummary = useMemo(() => {
+    const selectedIds = new Set(billsSelectedRows || []);
+    const selectedBills = (bills || []).filter((bill) =>
+      selectedIds.has(bill.id),
+    );
+    return summarizeBillsAmounts(selectedBills, baseCurrency ?? '');
+  }, [bills, billsSelectedRows, baseCurrency]);
 
   const handleClickNewBill = () => {
     history.push('/bills/new');
@@ -94,6 +110,32 @@ function BillActionsBar({
             intent={Intent.DANGER}
             onClick={handleBulkDelete}
             disabled={isValidatingBulkDeleteBills}
+          />
+          <NavbarDivider />
+          <div className="bills-selection-summary">
+            <Tag minimal round intent={Intent.PRIMARY}>
+              {intl.get('bills.selected_count', {
+                count: selectedSummary.count || billsSelectedRows.length,
+              })}
+            </Tag>
+            <span className="bills-selection-summary__label">
+              <T id={'bills.selected_total'} />:
+            </span>
+            <span className="bills-selection-summary__amount">
+              <MoneyDisplay>
+                {formattedAmount(
+                  selectedSummary.amount,
+                  selectedSummary.currencyCode,
+                )}
+              </MoneyDisplay>
+            </span>
+          </div>
+        </NavbarGroup>
+        <NavbarGroup align={Alignment.RIGHT}>
+          <Button
+            className={Classes.MINIMAL}
+            text={<T id={'clear'} />}
+            onClick={resetBillsSelectedRows}
           />
         </NavbarGroup>
       </DashboardActionsBar>

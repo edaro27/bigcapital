@@ -2307,5 +2307,7 @@
   "preferences.estimates.success_message": "Las preferencias se han guardado con éxito.",
   "preferences.credit_notes.success_message": "Las preferencias se han guardado con éxito.",
   "preferences.receipts.success_message": "Las preferencias se han guardado con éxito.",
-  "preferences.invoices.success_message": "Las preferencias se han guardado con éxito."
+  "preferences.invoices.success_message": "Las preferencias se han guardado con éxito.",
+  "bills.selected_count": "{count} seleccionadas",
+  "bills.selected_total": "Total seleccionado"
 }

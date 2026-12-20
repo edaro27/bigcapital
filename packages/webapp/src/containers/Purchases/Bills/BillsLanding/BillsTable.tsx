@@ -30,7 +30,7 @@ interface WithBillsActionsProps {
 }
 
 interface BillsDataTableProps
-  extends Pick<WithBillsProps, 'billsTableState'>,
+  extends Pick<WithBillsProps, 'billsTableState' | 'billsSelectedRows'>,
     WithBillsActionsProps,
     WithAlertActionsProps,
     WithDialogActionsProps,
@@ -40,6 +40,7 @@ function BillsDataTable({
   setBillsTableState,
   setBillsSelectedRows,
   billsTableState,
+  billsSelectedRows,
   openAlert,
   openDialog,
   openDrawer,
@@ -136,6 +137,7 @@ function BillsDataTable({
         selectionColumn={true}
         noInitialFetch={true}
         sticky={true}
+        footer={true}
         pagination={true}
         initialPageSize={billsTableState?.pageSize ?? 10}
         rowsCount={pagination?.total ?? 0}
@@ -145,6 +147,7 @@ function BillsDataTable({
         onCellClick={handleCellClick}
         initialColumnsWidths={initialColumnsWidths}
         onColumnResizing={handleColumnResizing}
+        selectedRowsIds={billsSelectedRows}
         onSelectedRowsChange={handleSelectedRowsChange}
         size={billsTableSize}
         payload={{
@@ -162,7 +165,10 @@ function BillsDataTable({
 }
 
 export const BillsTable = compose(
-  withBills(({ billsTableState }) => ({ billsTableState })),
+  withBills(({ billsTableState, billsSelectedRows }) => ({
+    billsTableState,
+    billsSelectedRows,
+  })),
   withBillsActions,
   withAlertActions,
   withDrawerActions,

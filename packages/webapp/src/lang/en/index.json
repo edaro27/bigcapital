@@ -2392,5 +2392,7 @@
   "sidebar.sales_channels": "Sales Channels",
   "sidebar.sales_by_channel": "Sales by Channel",
   "sales_by_channel": "Sales by Channel",
-  "sales_by_channel.description": "Summarize invoice totals by internal sales channel."
+  "sales_by_channel.description": "Summarize invoice totals by internal sales channel.",
+  "bills.selected_count": "{count} selected",
+  "bills.selected_total": "Selected Total"
 }
