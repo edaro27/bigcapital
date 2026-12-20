@@ -97,8 +97,10 @@ export class JournalSheet extends FinancialSheet {
     entriesGroup: ILedgerEntry[],
     groupEntry: ILedgerEntry,
   ): IJournalReportEntriesGroup {
-    const totalCredit = sumBy(entriesGroup, 'credit');
-    const totalDebit = sumBy(entriesGroup, 'debit');
+    const totalCredit = sumBy(entriesGroup, (entry) =>
+      Number(entry.credit || 0),
+    );
+    const totalDebit = sumBy(entriesGroup, (entry) => Number(entry.debit || 0));
 
     return {
       date: moment(groupEntry.date).toDate(),

@@ -114,7 +114,7 @@ export class CreditNote extends TenantBaseModel {
    * @returns {number}
    */
   get localAmount() {
-    return this.amount * this.exchangeRate;
+    return Number(this.amount || 0) * Number(this.exchangeRate || 1);
   }
 
   /**
@@ -122,7 +122,7 @@ export class CreditNote extends TenantBaseModel {
    * @returns {number}
    */
   get subtotal() {
-    return this.amount;
+    return Number(this.amount || 0);
   }
 
   /**
@@ -130,19 +130,19 @@ export class CreditNote extends TenantBaseModel {
    * @returns {number}
    */
   get subtotalLocal() {
-    return this.subtotal * this.exchangeRate;
+    return this.subtotal * Number(this.exchangeRate || 1);
   }
 
   /** Credit-note subtotal before tax. */
   get subtotalExcludingTax() {
     return this.isInclusiveTax
-      ? this.subtotal - (this.taxAmountWithheld || 0)
+      ? this.subtotal - Number(this.taxAmountWithheld || 0)
       : this.subtotal;
   }
 
   /** Credit-note tax in organization base currency. */
   get taxAmountWithheldLocal() {
-    return (this.taxAmountWithheld || 0) * this.exchangeRate;
+    return Number(this.taxAmountWithheld || 0) * Number(this.exchangeRate || 1);
   }
 
   /**
@@ -150,9 +150,10 @@ export class CreditNote extends TenantBaseModel {
    * @returns {number}
    */
   get discountAmount() {
+    const d = Number(this.discount || 0);
     return this.discountType === DiscountType.Amount
-      ? this.discount
-      : this.subtotal * (this.discount / 100);
+      ? d
+      : this.subtotal * (d / 100);
   }
 
   /**
@@ -160,7 +161,9 @@ export class CreditNote extends TenantBaseModel {
    * @returns {number}
    */
   get discountAmountLocal() {
-    return this.discountAmount ? this.discountAmount * this.exchangeRate : null;
+    return this.discountAmount
+      ? this.discountAmount * Number(this.exchangeRate || 1)
+      : null;
   }
 
   /**
@@ -168,7 +171,9 @@ export class CreditNote extends TenantBaseModel {
    * @returns {number | null}
    */
   get discountPercentage(): number | null {
-    return this.discountType === DiscountType.Percentage ? this.discount : null;
+    return this.discountType === DiscountType.Percentage
+      ? Number(this.discount || 0)
+      : null;
   }
 
   /**
@@ -176,7 +181,8 @@ export class CreditNote extends TenantBaseModel {
    * @returns {number}
    */
   get adjustmentLocal() {
-    return this.adjustment ? this.adjustment * this.exchangeRate : null;
+    const adj = Number(this.adjustment || 0);
+    return adj ? adj * Number(this.exchangeRate || 1) : null;
   }
 
   /**
@@ -184,12 +190,14 @@ export class CreditNote extends TenantBaseModel {
    * @returns {number}
    */
   get total() {
-    const exclusiveTax = this.isInclusiveTax ? 0 : this.taxAmountWithheld || 0;
+    const exclusiveTax = this.isInclusiveTax
+      ? 0
+      : Number(this.taxAmountWithheld || 0);
 
     return (
       this.subtotal -
       this.discountAmount +
-      (this.adjustment || 0) +
+      Number(this.adjustment || 0) +
       exclusiveTax
     );
   }
@@ -199,7 +207,7 @@ export class CreditNote extends TenantBaseModel {
    * @returns {number}
    */
   get totalLocal() {
-    return this.total * this.exchangeRate;
+    return this.total * Number(this.exchangeRate || 1);
   }
 
   /**
@@ -238,14 +246,19 @@ export class CreditNote extends TenantBaseModel {
    * Retrieve the credits remaining.
    */
   get creditsRemaining() {
-    return Math.max(this.total - this.refundedAmount - this.invoicesAmount, 0);
+    return Math.max(
+      this.total -
+        Number(this.refundedAmount || 0) -
+        Number(this.invoicesAmount || 0),
+      0,
+    );
   }
 
   /**
    * Retrieve the credits used.
    */
   get creditsUsed() {
-    return this.refundedAmount + this.invoicesAmount;
+    return Number(this.refundedAmount || 0) + Number(this.invoicesAmount || 0);
   }
 
   /**

@@ -135,10 +135,13 @@ export class Ledger implements ILedger {
     let closingBalance = 0;
 
     this.entries.forEach((entry) => {
+      const credit = Number(entry.credit || 0);
+      const debit = Number(entry.debit || 0);
+
       if (entry.accountNormal === 'credit') {
-        closingBalance += entry.credit - entry.debit;
+        closingBalance += credit - debit;
       } else if (entry.accountNormal === 'debit') {
-        closingBalance += entry.debit - entry.credit;
+        closingBalance += debit - credit;
       }
     });
     return closingBalance;
@@ -149,7 +152,7 @@ export class Ledger implements ILedger {
    * @returns {number}
    */
   public getClosingCredit(): number {
-    return sumBy(this.entries, 'credit');
+    return sumBy(this.entries, (entry) => Number(entry.credit || 0));
   }
 
   /**
@@ -157,7 +160,7 @@ export class Ledger implements ILedger {
    * @returns {number}
    */
   public getClosingDebit(): number {
-    return sumBy(this.entries, 'debit');
+    return sumBy(this.entries, (entry) => Number(entry.debit || 0));
   }
 
   /**
@@ -168,12 +171,14 @@ export class Ledger implements ILedger {
     let closingBalance = 0;
 
     this.entries.forEach((entry) => {
-      const exchangeRate = entry.exchangeRate || 1;
+      const exchangeRate = Number(entry.exchangeRate || 1);
+      const credit = Number(entry.credit || 0);
+      const debit = Number(entry.debit || 0);
 
       if (entry.accountNormal === 'credit') {
-        closingBalance += (entry.credit - entry.debit) / exchangeRate;
+        closingBalance += (credit - debit) / exchangeRate;
       } else if (entry.accountNormal === 'debit') {
-        closingBalance += (entry.debit - entry.credit) / exchangeRate;
+        closingBalance += (debit - credit) / exchangeRate;
       }
     });
     return closingBalance;
@@ -242,10 +247,13 @@ export class Ledger implements ILedger {
    */
   static mapTransaction(entry: ModelObject<AccountTransaction>): ILedgerEntry {
     return {
-      credit: defaultTo(entry.credit, 0),
-      debit: defaultTo(entry.debit, 0),
+      credit: Number(defaultTo(entry.credit, 0)),
+      debit: Number(defaultTo(entry.debit, 0)),
 
-      exchangeRate: entry.exchangeRate,
+      exchangeRate:
+        entry.exchangeRate != null
+          ? Number(entry.exchangeRate)
+          : entry.exchangeRate,
       currencyCode: entry.currencyCode,
 
       accountNormal: entry.account.accountNormal,
@@ -294,6 +302,11 @@ export class Ledger implements ILedger {
    * @param {string} normal - Credit or debit.
    */
   static getAmount(credit: number, debit: number, normal: string) {
-    return normal === 'credit' ? credit - debit : debit - credit;
+    const creditAmount = Number(credit || 0);
+    const debitAmount = Number(debit || 0);
+
+    return normal === 'credit'
+      ? creditAmount - debitAmount
+      : debitAmount - creditAmount;
   }
 }

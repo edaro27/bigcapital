@@ -226,9 +226,15 @@ export class TrialBalanceSheet extends FinancialSheet {
   private tatalSection(
     accountsBalances: ITrialBalanceAccount[],
   ): ITrialBalanceTotal {
-    const credit = sumBy(accountsBalances, 'credit');
-    const debit = sumBy(accountsBalances, 'debit');
-    const balance = sumBy(accountsBalances, 'balance');
+    const credit = sumBy(accountsBalances, (account) =>
+      Number(account.credit || 0),
+    );
+    const debit = sumBy(accountsBalances, (account) =>
+      Number(account.debit || 0),
+    );
+    const balance = sumBy(accountsBalances, (account) =>
+      Number(account.balance || 0),
+    );
     const currencyCode = this.baseCurrency;
 
     return {
